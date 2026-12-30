@@ -1,10 +1,30 @@
 #include <iostream>
 #include <random>
+#include <vector>
 
 constexpr int BOARD_WIDTH = 20;
 constexpr int BOARD_HEIGHT = 10;
 
-void drawBoard(int snakeRow, int snakeCol, int foodRow, int foodCol)
+struct Position
+{
+    int row;
+    int col;
+};
+
+bool isSnakeBody(const std::vector<Position> &snake, int row, int col)
+{
+    for (std::size_t i = 1; i < snake.size(); i++)
+    {
+        if (snake[i].row == row && snake[i].col == col)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+void drawBoard(const std::vector<Position> &snake, const Position &food)
 {
     for (int row = 0; row < BOARD_HEIGHT; ++row)
     {
@@ -15,11 +35,15 @@ void drawBoard(int snakeRow, int snakeCol, int foodRow, int foodCol)
             {
                 std::cout << '#';
             }
-            else if (row == snakeRow && col == snakeCol)
+            else if (row == snake[0].row && col == snake[0].col)
             {
                 std::cout << '0';
             }
-            else if (row == foodRow && col == foodCol)
+            else if (isSnakeBody(snake, row, col))
+            {
+                std::cout << 'o';
+            }
+            else if (row == food.row && col == food.col)
             {
                 std::cout << '*';
             }
@@ -35,23 +59,17 @@ void drawBoard(int snakeRow, int snakeCol, int foodRow, int foodCol)
 
 int main()
 {
-    int snakeRow = BOARD_HEIGHT / 2;
-    int snakeCol = BOARD_WIDTH / 2;
+    Position head{BOARD_HEIGHT / 2, BOARD_WIDTH / 2};
 
-    int foodRow = 2;
-    int foodCol = 5;
+    std::vector<Position> snake{
+        head,
+        Position{head.row, head.col - 1},
+        Position{head.row, head.col - 2}
+    };
+
+    Position food{2, 5};
 
     std::cout << "Snake Game\n";
-    drawBoard(snakeRow, snakeCol, foodRow, foodCol);
-
-    char move;
-
-    std::cout << "Enter a move (w/a/s/d), or q to quit: ";
-
-    if (!(std::cin >> move))
-    {
-        return 0;
-    }
 
     int score = 0;
 
@@ -63,7 +81,7 @@ int main()
 
     while (true)
     {
-        drawBoard(snakeRow, snakeCol, foodRow, foodCol);
+        drawBoard(snake, food);
 
         char move;
         std::cout << "Enter a move (w/a/s/d), or q to quit: ";
@@ -82,19 +100,19 @@ int main()
         switch (move)
         {
             case 'w':
-                --snakeRow;
+                --head.row;
                 break;
 
             case 'a':
-                --snakeCol;
+                --head.col;
                 break;
 
             case 's':
-                ++snakeRow;
+                ++head.row;
                 break;
 
             case 'd':
-                ++snakeCol;
+                ++head.col;
                 break;
 
             default:
@@ -102,24 +120,40 @@ int main()
                 break;
         }
 
-        if (snakeRow <= 0 || snakeRow >= BOARD_HEIGHT - 1 ||
-            snakeCol <= 0 || snakeCol >= BOARD_WIDTH - 1)
+        if (head.row != snake[0].row || head.col != snake[0].col)
+        {
+            for (std::size_t i = snake.size() - 1; i > 0; --i)
+            {
+                snake[i] = snake[i - 1];
+            }
+
+            snake[0] = head;
+        }
+
+        if (head.row <= 0 || head.row >= BOARD_HEIGHT - 1 ||
+            head.col <= 0 || head.col >= BOARD_WIDTH - 1)
         {
             std::cout << "Game over! You hit a wall.\n";
             break;
         }
 
-        if (snakeRow == foodRow && snakeCol == foodCol)
+        if (isSnakeBody(snake, head.row, head.col))
+        {
+            std::cout << "Game over! You hit yourself.\n";
+            break;
+        }
+
+        if (head.row == food.row && head.col == food.col)
         {
             ++score;
             std::cout << "You ate the food! Score: " << score << '\n';
             
             do
             {
-                foodRow = randomRow(generator);
-                foodCol = randomCol(generator);
+                food.row = randomRow(generator);
+                food.col = randomCol(generator);
             }
-            while (foodRow == snakeRow && foodCol == snakeCol);
+            while (food.row == head.row && food.col == head.col);
         }
     }
 
