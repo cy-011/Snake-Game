@@ -66,3 +66,9 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# Local executable
+snake
+
+# macOS folder metadata
+.DS_Store
