@@ -60,7 +60,7 @@ void drawBoard(const std::vector<Position> &snake, const Position &food)
     }
 }
 
-int main()
+void playRound()
 {
     Position head{BOARD_HEIGHT / 2, BOARD_WIDTH / 2};
 
@@ -181,6 +181,33 @@ int main()
             }
             while ((food.row == head.row && food.col == head.col) ||
                     isSnakeBody(snake, food.row, food.col));
+        }
+    }
+}
+
+int main()
+{
+    while (true)
+    {
+        playRound();
+
+        char answer;
+        std::cout << "Play again? (y/n): ";
+
+        if (!(std::cin >> answer))
+        {
+            break;
+        }
+
+        if (answer == 'n')
+        {
+            break;
+        }
+
+        if (answer != 'y')
+        {
+            std::cout << "Invalid choice. Exiting.\n";
+            break;
         }
     }
 
