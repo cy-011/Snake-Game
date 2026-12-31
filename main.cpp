@@ -5,6 +5,9 @@
 constexpr int BOARD_WIDTH = 20;
 constexpr int BOARD_HEIGHT = 10;
 
+constexpr int PLAYABLE_CELLS =
+    (BOARD_WIDTH - 2) * (BOARD_HEIGHT - 2);
+
 struct Position
 {
     int row;
@@ -97,6 +100,19 @@ int main()
             break;
         }
 
+        if ((move == 'w' && head.row - 1 == snake[1].row &&
+                            head.col == snake[1].col) ||
+            (move == 'a' && head.row == snake[1].row &&
+                            head.col - 1 == snake[1].col) ||
+            (move == 's' && head.row + 1 == snake[1].row &&
+                            head.col == snake[1].col) ||
+            (move == 'd' && head.row == snake[1].row &&
+                            head.col + 1 == snake[1].col))
+        {
+            std::cout << "You cannot reverse into your body.\n";
+            continue;
+        }
+
         switch (move)
         {
             case 'w':
@@ -119,6 +135,8 @@ int main()
                 std::cout << "Invalid move.\n";
                 break;
         }
+
+        Position previousTail = snake.back();
 
         if (head.row != snake[0].row || head.col != snake[0].col)
         {
@@ -145,15 +163,24 @@ int main()
 
         if (head.row == food.row && head.col == food.col)
         {
+            snake.push_back(previousTail);
+
             ++score;
             std::cout << "You ate the food! Score: " << score << '\n';
             
+            if (snake.size() == static_cast<std::size_t>(PLAYABLE_CELLS))
+            {
+                std::cout << "You win! You filled the board.\n";
+                break;
+            }
+
             do
             {
                 food.row = randomRow(generator);
                 food.col = randomCol(generator);
             }
-            while (food.row == head.row && food.col == head.col);
+            while ((food.row == head.row && food.col == head.col) ||
+                    isSnakeBody(snake, food.row, food.col));
         }
     }
 
