@@ -1,6 +1,7 @@
 #include <iostream>
 #include <random>
 #include <vector>
+#include <string>
 
 constexpr int BOARD_WIDTH = 20;
 constexpr int BOARD_HEIGHT = 10;
@@ -84,10 +85,19 @@ void playRound()
     std::uniform_int_distribution<int> randomRow(1, BOARD_HEIGHT - 2);
     std::uniform_int_distribution<int> randomCol(1, BOARD_WIDTH - 2);
 
+    char direction = 'd';
+    std::string message;
+
     while (true)
     {
         drawBoard(snake, food);
         std::cout << "Score: " << score << '\n';
+
+        if (!message.empty())
+        {
+            std::cout << message << '\n';
+            message.clear();
+        }
 
         char move;
         std::cout << "Enter a move (w/a/s/d), or q to quit: ";
@@ -112,11 +122,20 @@ void playRound()
             (move == 'd' && head.row == snake[1].row &&
                             head.col + 1 == snake[1].col))
         {
-            std::cout << "You cannot reverse into your body.\n";
+            message = "You cannot reverse into your body.\n";
             continue;
         }
 
-        switch (move)
+        if (move != 'w' && move != 'a' &&
+            move != 's' && move != 'd')
+        {
+            message = "Invalid move.\n";
+            continue;
+        }
+
+        direction = move;
+
+        switch (direction)
         {
             case 'w':
                 --head.row;
