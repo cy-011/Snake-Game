@@ -29,6 +29,8 @@ bool isSnakeBody(const std::vector<Position> &snake, int row, int col)
 
 void drawBoard(const std::vector<Position> &snake, const Position &food)
 {
+    std::cout << "\033[2J\033[H";
+
     for (int row = 0; row < BOARD_HEIGHT; ++row)
     {
         for (int col = 0; col < BOARD_WIDTH; ++col)
@@ -85,6 +87,7 @@ void playRound()
     while (true)
     {
         drawBoard(snake, food);
+        std::cout << "Score: " << score << '\n';
 
         char move;
         std::cout << "Enter a move (w/a/s/d), or q to quit: ";
@@ -166,7 +169,6 @@ void playRound()
             snake.push_back(previousTail);
 
             ++score;
-            std::cout << "You ate the food! Score: " << score << '\n';
             
             if (snake.size() == static_cast<std::size_t>(PLAYABLE_CELLS))
             {
@@ -185,31 +187,39 @@ void playRound()
     }
 }
 
-int main()
+bool askToPlayAgain()
 {
     while (true)
     {
-        playRound();
-
         char answer;
         std::cout << "Play again? (y/n): ";
 
         if (!(std::cin >> answer))
         {
-            break;
+            return false;
         }
 
-        if (answer == 'n')
+        if (answer == 'y' || answer == 'Y')
         {
-            break;
+            return true;
         }
 
-        if (answer != 'y')
+        if (answer == 'n' || answer == 'N')
         {
-            std::cout << "Invalid choice. Exiting.\n";
-            break;
+            return false;
         }
+
+        std::cout << "Please enter y or n.\n";
     }
+}
 
+int main()
+{
+    do
+    {
+        playRound();
+    }
+    while (askToPlayAgain());
+    
     return 0;
 }
