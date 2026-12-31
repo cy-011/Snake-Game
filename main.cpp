@@ -2,12 +2,25 @@
 #include <random>
 #include <vector>
 #include <string>
+#include <termios.h>
+#include <unistd.h>
+#include <poll.h>
+#include <chrono>
+#include <thread>
+#include <csignal>
 
 constexpr int BOARD_WIDTH = 20;
 constexpr int BOARD_HEIGHT = 10;
 
 constexpr int PLAYABLE_CELLS =
     (BOARD_WIDTH - 2) * (BOARD_HEIGHT - 2);
+
+volatile std::sig_atomic_t stopRequested = 0;
+
+void handleInterrupt(int)
+{
+    stopRequested = 1;
+}
 
 struct Position
 {
@@ -63,8 +76,54 @@ void drawBoard(const std::vector<Position> &snake, const Position &food)
     }
 }
 
+int readMove(char &move)
+{
+    pollfd input{};
+    input.fd = STDIN_FILENO;
+    input.events = POLLIN;
+
+    int result = poll(&input, 1, 0);
+
+    if (result == -1)
+    {
+        return -1;
+    }
+
+    if (result == 0)
+    {
+        return 0;
+    }
+
+    if (input.revents & POLLIN)
+    {
+        return read(STDIN_FILENO, &move, 1) == 1 ? 1 : -1;
+    }
+
+    return -1;
+}
+
 void playRound()
 {
+    termios originalSettings{};
+    
+    if (tcgetattr(STDIN_FILENO, &originalSettings) == -11)
+    {
+        std::cerr << "Could not read terminal settings.\n"; // Print error message
+        return;
+    }
+
+    termios gameSettings = originalSettings;
+
+    gameSettings.c_lflag &= ~(ICANON | ECHO);
+    gameSettings.c_cc[VMIN] = 1;
+    gameSettings.c_cc[VTIME] = 0;
+
+    if (tcsetattr(STDIN_FILENO, TCSANOW, &gameSettings) == -1)
+    {
+        std::cerr << "Could not change terminal settings.\n";
+        return;
+    }
+
     Position head{BOARD_HEIGHT / 2, BOARD_WIDTH / 2};
 
     std::vector<Position> snake{
@@ -88,7 +147,7 @@ void playRound()
     char direction = 'd';
     std::string message;
 
-    while (true)
+    while (!stopRequested)
     {
         drawBoard(snake, food);
         std::cout << "Score: " << score << '\n';
@@ -99,10 +158,15 @@ void playRound()
             message.clear();
         }
 
-        char move;
-        std::cout << "Enter a move (w/a/s/d), or q to quit: ";
+        std::cout << "Move: w/a/s/d | Quit: q\n";
+        std::cout.flush();
 
-        if (!(std::cin >> move))
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+
+        char move = direction;
+        int inputResult = readMove(move);
+
+        if (inputResult == -1)
         {
             break;
         }
@@ -123,14 +187,14 @@ void playRound()
                             head.col + 1 == snake[1].col))
         {
             message = "You cannot reverse into your body.\n";
-            continue;
+            move = direction;
         }
 
         if (move != 'w' && move != 'a' &&
             move != 's' && move != 'd')
         {
             message = "Invalid move.\n";
-            continue;
+            move = direction;
         }
 
         direction = move;
@@ -204,6 +268,11 @@ void playRound()
                     isSnakeBody(snake, food.row, food.col));
         }
     }
+
+    if (tcsetattr(STDIN_FILENO, TCSANOW, &originalSettings) == -1)
+    {
+        std::cerr << "Could not restore terminal settings.\n";
+    }
 }
 
 bool askToPlayAgain()
@@ -234,11 +303,22 @@ bool askToPlayAgain()
 
 int main()
 {
+    struct sigaction action{};
+    action.sa_handler = handleInterrupt;
+    sigemptyset(&action.sa_mask);
+    action.sa_flags = 0;
+
+    if (sigaction(SIGINT, &action, nullptr) == -1)
+    {
+        std::cerr << "Could not configure interrupt handling.\n";
+        return 1;
+    }
+
     do
     {
         playRound();
     }
-    while (askToPlayAgain());
+    while (!stopRequested && askToPlayAgain());
     
     return 0;
 }
