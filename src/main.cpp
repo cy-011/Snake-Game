@@ -9,36 +9,13 @@
 #include <thread>
 #include <csignal>
 
-constexpr int BOARD_WIDTH = 20;
-constexpr int BOARD_HEIGHT = 10;
-
-constexpr int PLAYABLE_CELLS =
-    (BOARD_WIDTH - 2) * (BOARD_HEIGHT - 2);
+#include "snake_logic.h"
 
 volatile std::sig_atomic_t stopRequested = 0;
 
 void handleInterrupt(int)
 {
     stopRequested = 1;
-}
-
-struct Position
-{
-    int row;
-    int col;
-};
-
-bool isSnakeBody(const std::vector<Position> &snake, int row, int col)
-{
-    for (std::size_t i = 1; i < snake.size(); i++)
-    {
-        if (snake[i].row == row && snake[i].col == col)
-        {
-            return true;
-        }
-    }
-
-    return false;
 }
 
 void drawBoard(const std::vector<Position> &snake, const Position &food)
@@ -180,14 +157,10 @@ void playRound()
             break;
         }
 
-        if ((move == 'w' && head.row - 1 == snake[1].row &&
-                            head.col == snake[1].col) ||
-            (move == 'a' && head.row == snake[1].row &&
-                            head.col - 1 == snake[1].col) ||
-            (move == 's' && head.row + 1 == snake[1].row &&
-                            head.col == snake[1].col) ||
-            (move == 'd' && head.row == snake[1].row &&
-                            head.col + 1 == snake[1].col))
+        Position requestedPosition = nextPosition(head, move);
+
+        if (requestedPosition.row == snake[1].row &&
+            requestedPosition.col == snake[1].col)
         {
             message = "You cannot reverse into your body.\n";
             move = direction;
@@ -208,28 +181,7 @@ void playRound()
             break;
         }
 
-        switch (direction)
-        {
-            case 'w':
-                --head.row;
-                break;
-
-            case 'a':
-                --head.col;
-                break;
-
-            case 's':
-                ++head.row;
-                break;
-
-            case 'd':
-                ++head.col;
-                break;
-
-            default:
-                std::cout << "Invalid move.\n";
-                break;
-        }
+        head = nextPosition(head, direction);
 
         Position previousTail = snake.back();
 
@@ -243,8 +195,7 @@ void playRound()
             snake[0] = head;
         }
 
-        if (head.row <= 0 || head.row >= BOARD_HEIGHT - 1 ||
-            head.col <= 0 || head.col >= BOARD_WIDTH - 1)
+        if (isWall(head))
         {
             roundResult = "Game over! You hit a wall.";
             break;

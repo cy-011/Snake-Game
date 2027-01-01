@@ -1,74 +1,32 @@
-# Prerequisites
-*.d
-
-# Compiled Object files
-*.slo
-*.lo
-*.o
-*.obj
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Linker files
-*.ilk
-
-# Debugger Files
-*.pdb
-
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-*.so.*
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
-
-# Executables
-*.exe
-*.out
-*.app
+# Compiled executables in the project root
+/snake
+/snake_tests
 
 # Build directories
-[Bb]uild/
-[Bb]uild-*/
-cmake-build-*/
+/build/
+/build-*/
 
-# CMake generated files
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile
-install_manifest.txt
-compile_commands.json
+# Compiler and linker output
+*.o
+*.obj
+*.d
+*.gch
+*.pch
+*.exe
+*.out
 
-# Temporary files
+# Debug information
+*.dSYM/
+*.dwo
+*.pdb
+
+# Temporary editor files
 *.tmp
-*.log
 *.bak
 *.swp
+*.swo
+*~
 
-# vcpkg
-vcpkg_installed/
-
-# debug information files
-*.dwo
-
-# test output & cache
-Testing/
-.cache/
-
-# Local executable
-snake
-
-# macOS folder metadata
+# macOS metadata
 .DS_Store
+._*
