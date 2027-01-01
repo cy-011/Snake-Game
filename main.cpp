@@ -76,13 +76,13 @@ void drawBoard(const std::vector<Position> &snake, const Position &food)
     }
 }
 
-int readMove(char &move)
+int readMove(char &move, int timeoutMs)
 {
     pollfd input{};
     input.fd = STDIN_FILENO;
     input.events = POLLIN;
 
-    int result = poll(&input, 1, 0);
+    int result = poll(&input, 1, timeoutMs);
 
     if (result == -1)
     {
@@ -106,7 +106,7 @@ void playRound()
 {
     termios originalSettings{};
     
-    if (tcgetattr(STDIN_FILENO, &originalSettings) == -11)
+    if (tcgetattr(STDIN_FILENO, &originalSettings) == -1)
     {
         std::cerr << "Could not read terminal settings.\n"; // Print error message
         return;
@@ -147,6 +147,8 @@ void playRound()
     char direction = 'd';
     std::string message;
 
+    std::string roundResult = "Input ended.";
+
     while (!stopRequested)
     {
         drawBoard(snake, food);
@@ -161,10 +163,11 @@ void playRound()
         std::cout << "Move: w/a/s/d | Quit: q\n";
         std::cout.flush();
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        auto nextMoveTime =
+            std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
 
         char move = direction;
-        int inputResult = readMove(move);
+        int inputResult = readMove(move, 500);
 
         if (inputResult == -1)
         {
@@ -173,7 +176,7 @@ void playRound()
 
         if (move == 'q')
         {
-            std::cout << "Thanks for playing!\n";
+            roundResult = "Thanks for playing!";
             break;
         }
 
@@ -198,6 +201,12 @@ void playRound()
         }
 
         direction = move;
+        std::this_thread::sleep_until(nextMoveTime);
+
+        if (stopRequested)
+        {
+            break;
+        }
 
         switch (direction)
         {
@@ -237,13 +246,13 @@ void playRound()
         if (head.row <= 0 || head.row >= BOARD_HEIGHT - 1 ||
             head.col <= 0 || head.col >= BOARD_WIDTH - 1)
         {
-            std::cout << "Game over! You hit a wall.\n";
+            roundResult = "Game over! You hit a wall.";
             break;
         }
 
         if (isSnakeBody(snake, head.row, head.col))
         {
-            std::cout << "Game over! You hit yourself.\n";
+            roundResult = "Game over! You hit yourself.";
             break;
         }
 
@@ -255,7 +264,7 @@ void playRound()
             
             if (snake.size() == static_cast<std::size_t>(PLAYABLE_CELLS))
             {
-                std::cout << "You win! You filled the board.\n";
+                roundResult = "You win! You filled the board.";
                 break;
             }
 
@@ -272,6 +281,13 @@ void playRound()
     if (tcsetattr(STDIN_FILENO, TCSANOW, &originalSettings) == -1)
     {
         std::cerr << "Could not restore terminal settings.\n";
+    }
+
+    if (!stopRequested)
+    {
+        drawBoard(snake, food);
+        std::cout << "Final score: " << score << '\n';
+        std::cout << roundResult << '\n';
     }
 }
 
