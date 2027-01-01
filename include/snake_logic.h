@@ -21,4 +21,9 @@ bool isWall(const Position &position);
 
 bool isSnakeBody(const std::vector<Position> &snake, int row, int col);
 
+void advanceSnake(std::vector<Position> &snake,
+                  const Position &newHead, bool grow);
+
+bool isBoardFull(const std::vector<Position> &snake);
+
 #endif

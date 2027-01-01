@@ -44,3 +44,26 @@ bool isSnakeBody(const std::vector<Position> &snake, int row, int col)
 
     return false;
 }
+
+void advanceSnake(std::vector<Position> &snake,
+                  const Position &newHead, bool grow)
+{
+    Position previousTail = snake.back();
+
+    for (std::size_t i = snake.size() - 1; i > 0; --i)
+    {
+        snake[i] = snake[i - 1];
+    }
+
+    snake[0] = newHead;
+
+    if (grow)
+    {
+        snake.push_back(previousTail);
+    }
+}
+
+bool isBoardFull(const std::vector<Position> &snake)
+{
+    return snake.size() == static_cast<std::size_t>(PLAYABLE_CELLS);
+}

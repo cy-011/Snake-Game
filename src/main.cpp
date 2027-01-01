@@ -183,17 +183,8 @@ void playRound()
 
         head = nextPosition(head, direction);
 
-        Position previousTail = snake.back();
-
-        if (head.row != snake[0].row || head.col != snake[0].col)
-        {
-            for (std::size_t i = snake.size() - 1; i > 0; --i)
-            {
-                snake[i] = snake[i - 1];
-            }
-
-            snake[0] = head;
-        }
+        bool ateFood = head.row == food.row && head.col == food.col;
+        advanceSnake(snake, head, ateFood);
 
         if (isWall(head))
         {
@@ -209,11 +200,9 @@ void playRound()
 
         if (head.row == food.row && head.col == food.col)
         {
-            snake.push_back(previousTail);
-
             ++score;
             
-            if (snake.size() == static_cast<std::size_t>(PLAYABLE_CELLS))
+            if (isBoardFull(snake))
             {
                 roundResult = "You win! You filled the board.";
                 break;
