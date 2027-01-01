@@ -8,6 +8,7 @@
 #include <chrono>
 #include <thread>
 #include <csignal>
+#include <exception>
 
 #include "snake_logic.h"
 
@@ -17,6 +18,19 @@ void handleInterrupt(int)
 {
     stopRequested = 1;
 }
+
+struct TerminalRestore
+{
+    termios settings;
+
+    ~TerminalRestore()
+    {
+        if (tcsetattr(STDIN_FILENO, TCSANOW, &settings) == -1)
+        {
+            std::cerr << "Could not restore terminal settings.\n";
+        }
+    }
+};
 
 void drawBoard(const std::vector<Position> &snake, const Position &food)
 {
@@ -88,6 +102,8 @@ void playRound()
         std::cerr << "Could not read terminal settings.\n"; // Print error message
         return;
     }
+
+    TerminalRestore terminalRestore{originalSettings};
 
     termios gameSettings = originalSettings;
 
@@ -218,11 +234,6 @@ void playRound()
         }
     }
 
-    if (tcsetattr(STDIN_FILENO, TCSANOW, &originalSettings) == -1)
-    {
-        std::cerr << "Could not restore terminal settings.\n";
-    }
-
     if (!stopRequested)
     {
         drawBoard(snake, food);
@@ -233,28 +244,30 @@ void playRound()
 
 bool askToPlayAgain()
 {
-    while (true)
+    while (!stopRequested)
     {
-        char answer;
+        std::string answer;
         std::cout << "Play again? (y/n): ";
 
-        if (!(std::cin >> answer))
+        if (!std::getline(std::cin, answer))
         {
             return false;
         }
 
-        if (answer == 'y' || answer == 'Y')
+        if (answer == "y" || answer == "Y")
         {
             return true;
         }
 
-        if (answer == 'n' || answer == 'N')
+        if (answer == "n" || answer == "N")
         {
             return false;
         }
 
         std::cout << "Please enter y or n.\n";
     }
+
+    return false;
 }
 
 int main()
@@ -270,11 +283,19 @@ int main()
         return 1;
     }
 
-    do
+    try
     {
-        playRound();
+        do
+        {
+            playRound();
+        }
+        while (!stopRequested && askToPlayAgain());
     }
-    while (!stopRequested && askToPlayAgain());
+    catch (const std::exception &error)
+    {
+        std::cerr << "Game error: " << error.what() << '\n';
+        return 1;
+    }
     
     return 0;
 }
